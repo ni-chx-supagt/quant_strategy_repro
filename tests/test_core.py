@@ -11,6 +11,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from qsrepro import backtest as bt  # noqa: E402
+from qsrepro import combine as cb  # noqa: E402
 from qsrepro import factors as fac  # noqa: E402
 
 
@@ -73,6 +74,44 @@ def test_direction_flips_sign_of_return():
     # a factor whose mean return is positive and its mirror use opposite signs
     assert d in (1, -1)
     assert abs(flipped.sum() - baseline.sum()) < 1e-9
+
+
+def _gmv_equity_candidate(cov: np.ndarray) -> np.ndarray:
+    """Long-only global minimum variance via ``1/(diag(C) w)`` fixed point."""
+    w = 1.0 / np.diag(cov)
+    for _ in range(5000):
+        nxt = 1.0 / (cov @ w)
+        nxt = nxt / nxt.sum()
+        if np.max(np.abs(nxt - w)) < 1e-12:
+            return nxt
+        w = nxt
+    return w
+
+
+def test_markowitz_meets_gmv_certificate():
+    rng = np.random.default_rng(4)
+    cov = np.cov(rng.normal(size=(400, 4)) * np.array([1.0, 2.0, 1.5, 4.0]), rowvar=False)
+    factors = {f"f{i}": pd.DataFrame(rng.multivariate_normal(np.zeros(4), cov, 400)) for i in range(4)}
+    w, status = cb.markowitz_weights(factors)
+    assert status == "ok"
+    assert abs(w.sum() - 1) < 1e-6 and (w >= -1e-9).all()
+    w_eq = _gmv_equity_candidate(cov)
+    same_support = np.all((w_eq < 1e-8) == (w < 1e-8))
+    if same_support:
+        assert np.allclose(w, w_eq, atol=1e-4)
+        assert w @ cov @ w <= w_eq @ cov @ w_eq + 1e-10
+
+
+def test_cost_term_is_summed_signed_difference():
+    days = pd.date_range("2020-01-01", periods=10, freq="B")
+    cols = ["a", "b"]
+    f = pd.DataFrame(np.random.default_rng(5).normal(size=(10, 2)), index=days, columns=cols)
+    ret = pd.DataFrame(0.0, index=days, columns=cols)
+    line, d = bt.get_factor_return(f, ret, cost=0.0005, lagging_day=2)
+    z = bt.pn_TransNorm(f)
+    expected = -(0.0005 * (z - z.shift(1))).sum(1)
+    assert np.allclose(line.to_numpy(), expected.to_numpy())
+    assert d == 1
 
 
 if __name__ == "__main__":
