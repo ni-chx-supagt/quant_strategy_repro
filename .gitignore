@@ -1,0 +1,7 @@
+# generated artefacts are not committed: the panel is 600 MB of public quotes
+data/
+__pycache__/*
+!results/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
