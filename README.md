@@ -20,6 +20,20 @@ machinery unchanged**: `TotalRet = (Close-Open)/Open`, Panel Normalization
 See **[REPRO.md](REPRO.md)** for the method-by-method mapping, the source
 numbers, the reproduced numbers and the interpretation of the differences.
 
+## Headline results (out-of-sample 2019-10-16 … 2022-05-12)
+
+| factor / combination | SR (source definition) | SR (look-ahead-free return) | source README |
+| --- | --- | --- | --- |
+| ARBR 市场情绪 | 2.710 | 1.956 | 2.021 |
+| 市场活跃度 | 0.570 | 0.462 | 1.049 |
+| 短期价格变动 | 1.969 | 1.175 | 1.412 |
+| 日收益波动 DRV | 0.572 | 0.858 | — |
+| 夏普加权组合 | 1.849 | 1.507 | 1.374 |
+| 马科维茨组合 | 2.877 | 1.817 | 2.346 |
+
+Method parity, not number parity: the source's private data and universe are not
+public. See REPRO.md §4–§6 for the source口径 issues this exposes.
+
 ## Run
 
 ```bash
